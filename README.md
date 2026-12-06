@@ -1,113 +1,130 @@
 # Bunkroom – Hostel Management System
 
-A web-based Hostel Management System developed using **Spring Boot, Spring Data JPA, MySQL/H2, Bootstrap 5, and JavaScript**. The application helps manage hostel student records, room allocation, fee details, admissions, and reports efficiently.
+## Project Overview
+
+Bunkroom is a web-based Hostel Management System developed using Spring Boot, Spring Data JPA, MySQL/H2, Bootstrap 5, and JavaScript. The application is designed to simplify hostel administration by providing an efficient platform for managing student records, room allocation, admission details, fee payments, and reports.
+
+The system allows hostel administrators to add, view, search, update, and delete student information. It also provides automatic pending fee calculations and different reports to make hostel management easier and more organized.
 
 ## Features
 
-- Add new hostel student records.
-- View all registered hostel students.
-- Search student details using Student ID.
-- Update existing student information.
-- Delete student records.
-- Automatically calculate pending fees (Total Fees − Fees Paid).
-- Generate pending fees reports.
-- Generate room-wise student reports.
-- Generate admission reports based on date range.
-- Validate student names and fee details.
-- Room allocation with a maximum capacity of 4 students.
-- Dropdown selection for room numbers.
-- Store student information in the database.
-- User-friendly and responsive interface using Bootstrap 5.
+- The system allows administrators to add new hostel student records.
+- Administrators can view all registered hostel students in a structured table.
+- The application provides a search facility to find student details using their unique Student ID.
+- Administrators can update existing student information whenever required.
+- The system allows administrators to delete student records that are no longer needed.
+- The application automatically calculates pending fees by subtracting the amount paid from the total hostel fees.
+- The system generates pending fee reports to identify students who have outstanding payments.
+- Administrators can generate room-wise reports to view students allocated to a particular room.
+- The application provides admission reports based on a selected date range.
+- The system validates student names and fee details to prevent incorrect data entry.
+- The application allows students to be allocated to rooms with a maximum capacity of four students per room.
+- Room numbers are provided through a dropdown list to ensure valid room selection.
+- All student information is stored in the database for future reference.
+- The application provides a responsive and user-friendly interface using Bootstrap 5.
 
 ## Technologies Used
 
-- Java 17
-- Spring Boot
-- Spring Data JPA
-- Spring Web (REST API)
-- MySQL / H2 Database
-- HTML5
-- CSS3
-- JavaScript
-- Bootstrap 5
-- Maven
-- IntelliJ IDEA / Eclipse / STS
+The project uses the following technologies and development tools:
+
+- **Java 17:** Java is used as the primary programming language for developing the application.
+- **Spring Boot:** Spring Boot is used to develop the backend application and REST APIs.
+- **Spring Data JPA:** Spring Data JPA is used to simplify database operations and manage student records.
+- **Spring Web:** Spring Web is used to create RESTful API endpoints for communication between the frontend and backend.
+- **MySQL / H2 Database:** The database is used to store hostel student information and fee details.
+- **HTML5:** HTML5 is used to create the structure of the web application.
+- **CSS3:** CSS3 is used to style the application and improve its appearance.
+- **JavaScript:** JavaScript is used to implement frontend functionality, form validation, and API communication.
+- **Bootstrap 5:** Bootstrap 5 is used to develop a responsive and user-friendly interface.
+- **Maven:** Maven is used to manage project dependencies and build the Spring Boot application.
+- **IntelliJ IDEA / Eclipse / STS:** These development environments can be used to develop and execute the project.
 
 ## System Architecture
 
-The project follows a layered architecture:
+The Bunkroom Hostel Management System follows a layered architecture to separate database operations, business logic, API handling, and frontend functionality.
 
-1. **Database Layer:** Stores hostel student information in the `HostelStudents` table.
-2. **Repository Layer:** `HostelRepository` handles database operations using Spring Data JPA.
-3. **Service Layer:** `HostelService` contains business logic and validation.
-4. **Controller Layer:** `HostelStudentController` provides REST API endpoints.
-5. **Frontend Layer:** Bootstrap 5 and vanilla JavaScript provide the user interface.
+1. **Database Layer:** This layer stores hostel student information in the `HostelStudents` table.
+2. **Repository Layer:** The `HostelRepository` interface handles database operations using Spring Data JPA.
+3. **Service Layer:** The `HostelService` class manages business logic, fee calculations, room capacity checks, and validation.
+4. **Controller Layer:** The `HostelStudentController` class handles HTTP requests and provides REST API endpoints.
+5. **Frontend Layer:** The frontend uses Bootstrap 5, HTML, CSS, and vanilla JavaScript to provide an interactive user interface.
 
 ## Database Details
 
-**Database Table:** `HostelStudents`
+The application uses a database table named `HostelStudents` to store student information and hostel fee details.
 
-The system stores the following information:
+The table contains the following fields:
 
 | Field Name | Description |
 |---|---|
-| Student ID | Unique student identification |
-| Student Name | Name of the hostel student |
-| Room Number | Allocated hostel room |
-| Admission Date | Date of admission |
-| Total Fees | Total hostel fees |
-| Fees Paid | Amount already paid |
-| Pending Fees | Automatically calculated balance |
+| Student ID | Stores the unique identification number of each student. |
+| Student Name | Stores the full name of the hostel student. |
+| Room Number | Stores the room number allocated to the student. |
+| Admission Date | Stores the date on which the student joined the hostel. |
+| Total Fees | Stores the total hostel fees payable by the student. |
+| Fees Paid | Stores the amount already paid by the student. |
+| Pending Fees | Represents the remaining hostel fees calculated by the application. |
 
-**Calculation:**
+**Pending Fees Calculation:**
 
 Pending Fees = Total Fees − Fees Paid
 
+The application calculates pending fees automatically on the server, which helps maintain accurate fee records.
+
 ## Business Rules and Validation
 
-- Student names should contain only uppercase and lowercase alphabetic characters and spaces between words.
-- Room numbers must be selected from a dropdown list.
-- Maximum 4 students are allowed per room.
-- Fees must be non-negative.
-- Fees paid must not exceed total fees.
+The application follows specific business rules to maintain accurate student and hostel information.
+
+- Student names must contain only uppercase and lowercase alphabetic characters, with spaces allowed between words.
+- Room numbers must be selected from a predefined dropdown list instead of being entered manually.
+- Each hostel room can accommodate a maximum of four students.
+- The application does not accept negative values for total fees or fees paid.
+- The amount paid by a student must not exceed the total hostel fees.
 - Pending fees are calculated automatically by the server.
-- Duplicate student records are handled with validation.
+- Duplicate student records are handled through validation to prevent incorrect entries.
 
 ## How to Run the Project
 
-**Requirements:**
-- JDK 17 or above
-- Maven 3.8 or above
-- Internet connection for initial dependency downloads
+### Requirements
 
-**Steps:**
+The following software and tools are required to execute the project successfully:
 
-1. Clone or download the project repository.
-2. Open the project in IntelliJ IDEA, Eclipse, or STS.
-3. Configure the database if using MySQL.
-4. Open the terminal in the project folder.
-5. Run the following command:
+- JDK 17 or above must be installed on the system.
+- Maven 3.8 or above must be installed to manage project dependencies.
+- An internet connection is required for downloading dependencies during the initial build.
+
+### Execution Steps
+
+1. Clone or download the Bunkroom Hostel Management System project from the GitHub repository.
+2. Open the downloaded project in IntelliJ IDEA, Eclipse, or Spring Tool Suite.
+3. Configure the database connection if you want to use MySQL.
+4. Open a terminal in the main project folder.
+5. Execute the following Maven command to start the Spring Boot application.
 
 ```bash
 mvn spring-boot:run
 ```
 
-6. Wait until the application starts successfully.
-7. Open the browser and visit:
+6. Wait until the application starts successfully and displays the Spring Boot startup message.
+7. Open a web browser and enter the following local application URL.
 
 ```text
 http://localhost:8080
 ```
 
-**Database Configuration:**
+8. After opening the application, users can access the hostel management features through the dashboard.
 
-The default configuration uses an embedded H2 database, which stores data in the `data/` folder.
+### Database Configuration
 
-To use MySQL, configure the database username and password and activate the MySQL profile.
+The project uses an embedded H2 database by default, and the database files are stored in the `data/` folder to preserve records after application restarts.
+
+The application also supports MySQL as an alternative database. To use MySQL, configure the database username and password and activate the MySQL profile before starting the application.
 
 ## API Endpoints
 
-Base URL: `/api/v1/hostel-students`
+The application provides REST API endpoints to perform different hostel student management operations.
+
+**Base URL:** `/api/v1/hostel-students`
 
 | Operation | HTTP Method | Endpoint |
 |---|---|---|
@@ -120,28 +137,56 @@ Base URL: `/api/v1/hostel-students`
 | Room Report | GET | `/reports/room?roomNo=A-101` |
 | Admissions Report | GET | `/reports/admissions?start=2026-06-01&end=2026-08-31` |
 
+The API supports the creation, retrieval, modification, and deletion of student records. It also provides separate endpoints for generating pending fee reports, room reports, and admission reports.
+
+## Live Demo
+
+The Bunkroom Hostel Management System has been deployed on the Render cloud platform so that users can access the application through the internet.
+
+**Live Application Link:** https://hostel-management-system-qsa0.onrender.com/
+
+Users can visit the live application to explore the hostel management interface and its available features.
+
 ## Screenshots
 
-Create a folder named `screenshots` in your GitHub repository and upload the following screenshots:
+The project screenshots are maintained in the `screenshots` folder of the GitHub repository. These screenshots demonstrate the application's interface and the different operations performed by the system.
 
-1. **Home Page:** Main Bunkroom Hostel Management System dashboard.
-2. **Student Records:** Display all registered hostel students.
-3. **Add Student:** Student registration form.
-4. **Edit Student:** Update student details.
-5. **Validation Error:** Display validation messages for incorrect inputs.
-6. **Pending Fees Report:** Display students with pending fees.
-7. **Room Report:** Display students allocated to a particular room.
-8. **Admissions Report:** Display admission records based on date range.
-9. **Database:** MySQL `SELECT * FROM HostelStudents;` output.
+The home page screenshot displays the main Bunkroom Hostel Management System dashboard.
+
+The student records screenshot demonstrates how registered hostel students are displayed in a structured table.
+
+The add student screenshot shows the student registration form used to enter student details, room information, admission dates, and fee details.
+
+The edit student screenshot demonstrates how administrators can modify existing student information.
+
+The validation error screenshot displays the messages shown when users enter invalid information.
+
+The pending fees report screenshot demonstrates how the application displays students with outstanding hostel fee payments.
+
+The room report screenshot shows the students allocated to a selected hostel room.
+
+The admissions report screenshot demonstrates how administrators can view admission records within a specified date range.
+
+The database screenshot displays the stored student records using the MySQL query `SELECT * FROM HostelStudents;`.
 
 ## Project Execution
 
-The application provides an easy way to manage hostel student information, room allocation, fee payments, and reports. It reduces manual record-keeping and improves the efficiency of hostel administration.
+The Bunkroom Hostel Management System provides an efficient solution for managing hostel student information, room allocation, fee payments, and admission records. The application uses a layered architecture and REST APIs to connect the frontend with the backend and database.
+
+By automating student record management and fee calculations, the system reduces manual paperwork, improves data accuracy, and makes hostel administration more convenient.
+
+## Conclusion
+
+The Bunkroom Hostel Management System was successfully developed using Java, Spring Boot, Spring Data JPA, MySQL/H2, Bootstrap 5, and JavaScript. The project demonstrates the practical implementation of full-stack web development, database connectivity, REST API development, CRUD operations, and input validation.
+
+The application provides a simple and user-friendly platform for managing hostel activities efficiently. Its deployment on Render also makes the application accessible through a web browser.
 
 ## Author Details
 
-**Name:** Muktha N U  
-**Project Title:** Bunkroom – Hostel Management System  
-**Department:** Computer Science and Engineering  
-**College:** Alvas Institute of Engineering and Technology
+**Name:** Muktha N U
 
+**Project Title:** Bunkroom – Hostel Management System
+
+**Department:** Computer Science and Engineering
+
+**College:** Alvas Institute of Engineering and Technology
