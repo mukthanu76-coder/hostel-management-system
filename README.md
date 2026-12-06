@@ -1,41 +1,147 @@
-# Bunkroom – Hostel Management System (Spring Boot + MySQL)
+# Bunkroom – Hostel Management System
 
-Layers: MySQL table `HostelStudents` → Spring Data JPA (`HostelRepository`) → Service (`HostelService`) → REST (`HostelStudentController`) → Bootstrap 5 + vanilla JS UI in `src/main/resources/static`.
+A web-based Hostel Management System developed using **Spring Boot, Spring Data JPA, MySQL/H2, Bootstrap 5, and JavaScript**. The application helps manage hostel student records, room allocation, fee details, admissions, and reports efficiently.
 
-## Run (needs JDK 17+ and Maven 3.8+, internet for the first dependency download)
-1. Open a terminal in this folder and run `run.bat` (Windows) or `./run.sh` (Mac/Linux) - or `mvn spring-boot:run`.
-2. Open **http://localhost:8080** in the browser. (Opening `index.html` directly also works now, but the server must be running.)
-3. Data is stored in an embedded H2 database in the `data/` folder - no MySQL needed, and records are kept after restart.
+## Features
 
-**Use MySQL instead:** set `DB_USER` / `DB_PASSWORD` if needed and run `mvn spring-boot:run -Dspring-boot.run.profiles=mysql`.
+- Add new hostel student records.
+- View all registered hostel students.
+- Search student details using Student ID.
+- Update existing student information.
+- Delete student records.
+- Automatically calculate pending fees (Total Fees − Fees Paid).
+- Generate pending fees reports.
+- Generate room-wise student reports.
+- Generate admission reports based on date range.
+- Validate student names and fee details.
+- Room allocation with a maximum capacity of 4 students.
+- Dropdown selection for room numbers.
+- Store student information in the database.
+- User-friendly and responsive interface using Bootstrap 5.
 
-In IntelliJ/Eclipse/STS: import as an existing Maven project and run `HostelApplication`.
-Six demo students are inserted automatically when the table is empty.
+## Technologies Used
 
-## Troubleshooting
-- **"Cannot reach the server"**: the backend is not running. Run `run.bat`, wait for `Started HostelApplication`, open http://localhost:8080.
-- **`mvn` / `java` not recognised**: install JDK 17+ and Maven, reopen the terminal, check with `java -version` and `mvn -version`.
-- **Port 8080 busy**: change `server.port` in `application.properties`, and open that port instead.
-- **MySQL**: create nothing manually; edit the password in `run-mysql.bat` and run it. Verify with `SELECT * FROM HostelStudents;`.
-- The browser-only demo button in the UI is just a preview; the project data store is the database.
+- Java 17
+- Spring Boot
+- Spring Data JPA
+- Spring Web (REST API)
+- MySQL / H2 Database
+- HTML5
+- CSS3
+- JavaScript
+- Bootstrap 5
+- Maven
+- IntelliJ IDEA / Eclipse / STS
 
-## Endpoints (base `/api/v1/hostel-students`, `/api/hostel-students` also works)
-| Operation | HTTP | Path | Status |
-|---|---|---|---|
-| StudentAdd | POST | `/` (body: DTO) | 201 / 400 / 409 (duplicate) |
-| StudentDisplay | GET | `/` | 200 |
-| StudentGetById | GET | `/{id}` | 200 / 404 |
-| StudentUpdate | PUT | `/{id}` | 200 / 404 |
-| StudentDelete | DELETE | `/{id}` | 204 / 404 |
-| Pending fees report | GET | `/reports/pending-fees` | 200 |
-| Room report | GET | `/reports/room?roomNo=A-101` | 200 |
-| Admissions report | GET | `/reports/admissions?start=2026-06-01&end=2026-08-31` | 200 |
+## System Architecture
 
-Sample body: `{"studentName":"Ravi K","roomNumber":"A-102","admissionDate":"2026-09-01","totalFees":60000,"feesPaid":25000}`
-`pendingFees` is calculated by the server (TotalFees − FeesPaid). Validation errors return 400 JSON, missing ids return 404.
+The project follows a layered architecture:
 
-## Notes
-- An extra column `TotalFees` is stored so PendingFees can be calculated as the spec requires.
-- Room format: `A-101` / `B-12`. Business rules: non-negative fees, paid ≤ total, max `hostel.room-capacity` (4) students per room.
-- UI needs internet once for Bootstrap/fonts (CDN).
-- Screenshots to submit: UI board + ledger, add/edit modal, validation error, pending-fees filter, MySQL `SELECT * FROM HostelStudents;`.
+1. **Database Layer:** Stores hostel student information in the `HostelStudents` table.
+2. **Repository Layer:** `HostelRepository` handles database operations using Spring Data JPA.
+3. **Service Layer:** `HostelService` contains business logic and validation.
+4. **Controller Layer:** `HostelStudentController` provides REST API endpoints.
+5. **Frontend Layer:** Bootstrap 5 and vanilla JavaScript provide the user interface.
+
+## Database Details
+
+**Database Table:** `HostelStudents`
+
+The system stores the following information:
+
+| Field Name | Description |
+|---|---|
+| Student ID | Unique student identification |
+| Student Name | Name of the hostel student |
+| Room Number | Allocated hostel room |
+| Admission Date | Date of admission |
+| Total Fees | Total hostel fees |
+| Fees Paid | Amount already paid |
+| Pending Fees | Automatically calculated balance |
+
+**Calculation:**
+
+Pending Fees = Total Fees − Fees Paid
+
+## Business Rules and Validation
+
+- Student names should contain only uppercase and lowercase alphabetic characters and spaces between words.
+- Room numbers must be selected from a dropdown list.
+- Maximum 4 students are allowed per room.
+- Fees must be non-negative.
+- Fees paid must not exceed total fees.
+- Pending fees are calculated automatically by the server.
+- Duplicate student records are handled with validation.
+
+## How to Run the Project
+
+**Requirements:**
+- JDK 17 or above
+- Maven 3.8 or above
+- Internet connection for initial dependency downloads
+
+**Steps:**
+
+1. Clone or download the project repository.
+2. Open the project in IntelliJ IDEA, Eclipse, or STS.
+3. Configure the database if using MySQL.
+4. Open the terminal in the project folder.
+5. Run the following command:
+
+```bash
+mvn spring-boot:run
+```
+
+6. Wait until the application starts successfully.
+7. Open the browser and visit:
+
+```text
+http://localhost:8080
+```
+
+**Database Configuration:**
+
+The default configuration uses an embedded H2 database, which stores data in the `data/` folder.
+
+To use MySQL, configure the database username and password and activate the MySQL profile.
+
+## API Endpoints
+
+Base URL: `/api/v1/hostel-students`
+
+| Operation | HTTP Method | Endpoint |
+|---|---|---|
+| Add Student | POST | `/` |
+| Display Students | GET | `/` |
+| Get Student by ID | GET | `/{id}` |
+| Update Student | PUT | `/{id}` |
+| Delete Student | DELETE | `/{id}` |
+| Pending Fees Report | GET | `/reports/pending-fees` |
+| Room Report | GET | `/reports/room?roomNo=A-101` |
+| Admissions Report | GET | `/reports/admissions?start=2026-06-01&end=2026-08-31` |
+
+## Screenshots
+
+Create a folder named `screenshots` in your GitHub repository and upload the following screenshots:
+
+1. **Home Page:** Main Bunkroom Hostel Management System dashboard.
+2. **Student Records:** Display all registered hostel students.
+3. **Add Student:** Student registration form.
+4. **Edit Student:** Update student details.
+5. **Validation Error:** Display validation messages for incorrect inputs.
+6. **Pending Fees Report:** Display students with pending fees.
+7. **Room Report:** Display students allocated to a particular room.
+8. **Admissions Report:** Display admission records based on date range.
+9. **Database:** MySQL `SELECT * FROM HostelStudents;` output.
+
+## Project Execution
+
+The application provides an easy way to manage hostel student information, room allocation, fee payments, and reports. It reduces manual record-keeping and improves the efficiency of hostel administration.
+
+## Author Details
+
+**Name:** Muktha N U  
+**Project Title:** Bunkroom – Hostel Management System  
+**Department:** Computer Science and Engineering  
+**College:** Alvas Institute of Engineering and Technology
+
