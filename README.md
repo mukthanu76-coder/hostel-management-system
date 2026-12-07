@@ -190,3 +190,14 @@ The application provides a simple and user-friendly platform for managing hostel
 **Department:** Computer Science and Engineering
 
 **College:** Alvas Institute of Engineering and Technology
+
+## Project Screenshots
+
+## 1. Room board
+![Roomboard](roomboard.png)
+
+## 2. Add Student
+![Addstudent](addstudent.png)
+
+## 3. Resident Ledger
+![Residentledger](residentledger.png)
