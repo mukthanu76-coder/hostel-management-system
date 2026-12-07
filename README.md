@@ -147,28 +147,6 @@ The Bunkroom Hostel Management System has been deployed on the Render cloud plat
 
 Users can visit the live application to explore the hostel management interface and its available features.
 
-## Screenshots
-
-The project screenshots are maintained in the `screenshots` folder of the GitHub repository. These screenshots demonstrate the application's interface and the different operations performed by the system.
-
-The home page screenshot displays the main Bunkroom Hostel Management System dashboard.
-
-The student records screenshot demonstrates how registered hostel students are displayed in a structured table.
-
-The add student screenshot shows the student registration form used to enter student details, room information, admission dates, and fee details.
-
-The edit student screenshot demonstrates how administrators can modify existing student information.
-
-The validation error screenshot displays the messages shown when users enter invalid information.
-
-The pending fees report screenshot demonstrates how the application displays students with outstanding hostel fee payments.
-
-The room report screenshot shows the students allocated to a selected hostel room.
-
-The admissions report screenshot demonstrates how administrators can view admission records within a specified date range.
-
-The database screenshot displays the stored student records using the MySQL query `SELECT * FROM HostelStudents;`.
-
 ## Project Execution
 
 The Bunkroom Hostel Management System provides an efficient solution for managing hostel student information, room allocation, fee payments, and admission records. The application uses a layered architecture and REST APIs to connect the frontend with the backend and database.
