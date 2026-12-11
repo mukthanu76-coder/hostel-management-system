@@ -1,82 +1,44 @@
 (() => {
-  // Works whether opened via http://localhost:8080 or directly as a file (index.html double-click)
-  const BASE = location.protocol.startsWith('http') && location.port === '8080' ? '' : 'http://localhost:8080';
-  const API = BASE + '/api/v1/hostel-students';
+  // Works when served by Spring Boot AND when index.html is opened directly from the folder
+  const HOST = location.protocol === 'file:' ? 'http://localhost:8080' : '';
+  const API = HOST + '/api/v1/hostel-students';
   const CAP = 4; // keep equal to hostel.room-capacity in application.properties
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = n => '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const fmtDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', {day: '2-digit', month: 'short', year: 'numeric'});
   const ROOM_RE = /^[A-Za-z]{1,2}-\d{2,3}$/;
-  let all = [], shown = [], mode = 'all', arg = {}, delId = null;
+  const NAME_RE = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+  const MIN_FEE = 1, MAX_FEE = 100000;
+  // Room dropdown: 10 rooms in each block (edit this list to match your hostel)
+  const BLOCKS = {A: 101, B: 201, C: 301};
+  const roomList = () => Object.entries(BLOCKS).flatMap(([b, n]) => Array.from({length: 10}, (_, i) => `${b}-${n + i}`));
+  function fillRooms(sel, extra) {
+    const el = $(sel), keep = extra || el.value;
+    let html = '<option value="">Select room</option>';
+    for (const [b, n] of Object.entries(BLOCKS))
+      html += `<optgroup label="Block ${b}">` + Array.from({length: 10}, (_, i) => `<option>${b}-${n + i}</option>`).join('') + '</optgroup>';
+    if (extra && !roomList().includes(extra)) html += `<optgroup label="Other"><option>${esc(extra)}</option></optgroup>`;
+    el.innerHTML = html; el.value = keep || '';
+  }
+  let all = [], shown = [], mode = 'all', arg = {}, delId = null, online = true;
   const formModal = new bootstrap.Modal(document.getElementById('formModal'));
   const delModal = new bootstrap.Modal(document.getElementById('delModal'));
 
-  const MSG = {400: 'Invalid data', 404: 'Not found', 409: 'Already exists', 500: 'Server error'};
-  function logCall(method, path, status, ok) {
-    const box = $('#apiLog'); if (!box) return;
-    const row = document.createElement('div');
-    row.className = 'logrow ' + (ok ? 'ok' : 'bad');
-    row.innerHTML = `<span class="m ${method}">${method}</span><span class="p">/api/v1/hostel-students${esc(path)}</span><span class="s">${status}</span>`;
-    box.prepend(row);
-    while (box.children.length > 8) box.lastChild.remove();
+  function setStatus(ok) {
+    online = ok;
+    $('#status').className = 'status ' + (ok ? 'on' : 'off');
+    $('#status em').textContent = ok ? 'Server connected' : 'Server offline';
   }
 
-
-  /* ---------- Offline mode: same rules as the server, data kept in this browser ---------- */
-  const LS_KEY = 'bunkroom_students_v1';
-  let offlineDemo = false; // only switched on when the user clicks the demo button
-  const loadLocal = () => {
-    try { const d = JSON.parse(localStorage.getItem(LS_KEY)); if (Array.isArray(d)) return d; } catch (e) {}
-    const mk = (id, n, r, d, t, p) => ({studentId: id, studentName: n, roomNumber: r, admissionDate: d, totalFees: t, feesPaid: p, pendingFees: t - p});
-    const seed = [mk(1,'Aarav Shetty','A-101','2026-06-10',60000,60000), mk(2,'Rohan Naik','A-101','2026-06-12',60000,35000),
-      mk(3,'Karthik Bhat','B-204','2026-07-02',55000,20000), mk(4,'Pranav Rao','B-204','2026-07-05',55000,55000),
-      mk(5,'Manoj Kulal','B-204','2026-07-09',55000,10000), mk(6,'Deepak Poojary','C-12','2026-08-20',48000,48000)];
-    saveLocal(seed); return seed;
-  };
-  const saveLocal = d => { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) {} };
-  class HttpErr extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-
-  function checkBody(b, list, selfId) {
-    const name = String(b.studentName || '').trim(), room = String(b.roomNumber || '').trim().toUpperCase();
-    const total = Number(b.totalFees), paid = Number(b.feesPaid);
-    if (name.length < 2 || name.length > 100) throw new HttpErr(400, 'Student name must be 2-100 characters');
-    if (!ROOM_RE.test(room)) throw new HttpErr(400, 'Room number must look like A-101 or B-12');
-    if (!b.admissionDate) throw new HttpErr(400, 'Admission date is required');
-    if (b.admissionDate > new Date().toISOString().slice(0, 10)) throw new HttpErr(400, 'Admission date cannot be in the future');
-    if (isNaN(total) || isNaN(paid) || total < 0 || paid < 0) throw new HttpErr(400, 'Fee values cannot be negative');
-    if (paid > total) throw new HttpErr(400, 'Fees paid cannot exceed total fees');
-    const others = list.filter(x => x.studentId !== selfId);
-    if (others.some(x => x.studentName.toLowerCase() === name.toLowerCase() && x.roomNumber === room))
-      throw new HttpErr(409, name + ' is already registered in room ' + room);
-    if (others.filter(x => x.roomNumber === room).length >= CAP) throw new HttpErr(400, 'Room ' + room + ' is full (capacity ' + CAP + ')');
-    return {studentName: name, roomNumber: room, admissionDate: b.admissionDate, totalFees: total, feesPaid: paid, pendingFees: total - paid};
-  }
-
-  function localApi(method, path, bodyText) {
-    const list = loadLocal();
-    const [p, qs] = path.split('?'), q = new URLSearchParams(qs || '');
-    const body = bodyText ? JSON.parse(bodyText) : {};
-    let m;
-    if (method === 'GET' && (p === '' || p === '/')) return {status: 200, data: list};
-    if (method === 'GET' && p === '/reports/pending-fees') return {status: 200, data: list.filter(x => x.pendingFees > 0)};
-    if (method === 'GET' && p === '/reports/room') return {status: 200, data: list.filter(x => x.roomNumber === (q.get('roomNo') || '').toUpperCase())};
-    if (method === 'GET' && p === '/reports/admissions') {
-      if (q.get('start') > q.get('end')) throw new HttpErr(400, 'Start date must not be after end date');
-      return {status: 200, data: list.filter(x => x.admissionDate >= q.get('start') && x.admissionDate <= q.get('end'))};
-    }
-    if (method === 'POST') {
-      const rec = {studentId: list.reduce((a, x) => Math.max(a, x.studentId), 0) + 1, ...checkBody(body, list, null)};
-      list.push(rec); saveLocal(list); return {status: 201, data: rec};
-    }
-    if ((m = p.match(/^\/(\d+)$/))) {
-      const id = Number(m[1]), i = list.findIndex(x => x.studentId === id);
-      if (i < 0) throw new HttpErr(404, 'Student not found with id ' + id);
-      if (method === 'GET') return {status: 200, data: list[i]};
-      if (method === 'PUT') { list[i] = {studentId: id, ...checkBody(body, list, id)}; saveLocal(list); return {status: 200, data: list[i]}; }
-      if (method === 'DELETE') { list.splice(i, 1); saveLocal(list); return {status: 204, data: null}; }
-    }
-    throw new HttpErr(400, 'Unsupported request');
+  function log(method, path, code) {
+    const L = $('#log');
+    if (L.querySelector('.muted')) L.innerHTML = '';
+    const ok = typeof code === 'number' && code < 400;
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="m ${method}">${method}</span><code>${esc(path || '/')}</code><b class="${ok ? 'ok' : 'bad'}">${code}</b>`;
+    L.prepend(li);
+    while (L.children.length > 8) L.lastChild.remove();
   }
 
   async function api(path = '', opts = {}) {
@@ -85,29 +47,14 @@
     try {
       r = await fetch(API + path, {headers: {'Content-Type': 'application/json'}, ...opts});
     } catch (e) {
-      // Server not reachable: show help; only use browser demo mode if the user chose it
-      $('#offline').classList.remove('d-none');
-      $('#offHelp').classList.toggle('d-none', offlineDemo);
-      $('#offDemo').classList.toggle('d-none', !offlineDemo);
-      if (!offlineDemo) {
-        logCall(method, path, 'no server', false);
-        throw new Error('Cannot reach the server on localhost:8080. Start it with run.bat / ./run.sh');
-      }
-      try {
-        const res = localApi(method, path, opts.body);
-        logCall(method, path, res.status + ' (offline)', true);
-        return res.data;
-      } catch (err) {
-        logCall(method, path, (err.status || 'error') + ' (offline)', false);
-        throw err;
-      }
+      setStatus(false); log(method, path, 'ERR');
+      throw new Error('Cannot reach the server. Start the Spring Boot application (it must be running on http://localhost:8080) and try again.');
     }
-    $('#offline').classList.add('d-none');
-    logCall(method, path, r.status, r.ok);
+    setStatus(true); log(method, path, r.status);
     if (r.status === 204) return null;
     const data = await r.json().catch(() => null);
     if (!r.ok) {
-      const msg = data ? (data.errors ? Object.values(data.errors).join(' · ') : data.message) : (MSG[r.status] || 'Request failed') + ' (' + r.status + ')';
+      const msg = data ? (data.errors ? Object.values(data.errors).join(' · ') : data.message) : 'Request failed (' + r.status + ')';
       throw new Error(msg);
     }
     return data;
@@ -165,7 +112,7 @@
         <td>${money(paid)} <span class="muted">of ${money(total)}</span><div class="pbar" title="${pct}% paid"><span style="--w:${pct}%"></span></div></td>
         <td class="${pend > 0 ? 'due' : 'clear'}">${pend > 0 ? money(pend) : 'Cleared'}</td>
         <td class="text-end"><button class="icon-btn" data-act="edit" data-id="${s.studentId}" aria-label="Edit ${esc(s.studentName)}"><i class="bi bi-pencil-fill"></i></button><button class="icon-btn del" data-act="del" data-id="${s.studentId}" aria-label="Delete ${esc(s.studentName)}"><i class="bi bi-trash3-fill"></i></button></td></tr>`;
-    }).join('') : '<tr><td colspan="7" class="empty">No students match this view. Change the filter or add a student.</td></tr>';
+    }).join('') : `<tr><td colspan="7" class="empty">${online ? 'No students match this view. Change the filter or add a student.' : 'The server is offline. Start the Spring Boot application, then reload this page.'}</td></tr>`;
   }
 
   async function applyView() {
@@ -173,6 +120,7 @@
       if (mode === 'all') shown = all;
       else if (mode === 'pending') shown = await api('/reports/pending-fees');
       else if (mode === 'room') shown = await api('/reports/room?roomNo=' + encodeURIComponent(arg.room));
+      else if (mode === 'id') shown = [await api('/' + arg.id)];
       else if (mode === 'range') shown = await api(`/reports/admissions?start=${arg.start}&end=${arg.end}`);
     } catch (e) { shown = []; toast(e.message, 'danger'); }
     renderBoard(); renderTable();
@@ -180,7 +128,7 @@
 
   async function refresh() {
     try { all = await api(''); }
-    catch (e) { all = []; toast(e.message, 'danger'); }
+    catch (e) { all = []; toast('Cannot reach the server: ' + e.message, 'danger'); }
     await applyView();
   }
 
@@ -194,9 +142,14 @@
 
   $$('.pill').forEach(p => p.addEventListener('click', () => setMode(p.dataset.mode)));
   $('#search').addEventListener('input', renderTable);
+  $('#goId').addEventListener('click', () => {
+    const v = parseInt($('#fFindId').value, 10);
+    if (!v || v < 1) return toast('Enter a valid student ID', 'warning');
+    setMode('id'); arg.id = v; applyView();
+  });
   $('#goRoom').addEventListener('click', () => {
     const r = $('#fRoomNo').value.trim().toUpperCase();
-    if (!ROOM_RE.test(r)) return toast('Enter a room like A-101', 'warning');
+    if (!r) return toast('Select a room first', 'warning');
     arg.room = r; applyView();
   });
   $('#goRange').addEventListener('click', () => {
@@ -207,7 +160,7 @@
   });
   $('#roomMap').addEventListener('click', e => {
     const b = e.target.closest('.plate'); if (!b) return;
-    arg.room = b.dataset.room; $('#fRoomNo').value = arg.room;
+    arg.room = b.dataset.room; fillRooms('#fRoomNo', arg.room); $('#fRoomNo').value = arg.room;
     setMode('room'); applyView();
     $('.ledger').scrollIntoView({behavior: 'smooth', block: 'start'});
   });
@@ -220,8 +173,18 @@
   };
   ['#fTotal', '#fPaid'].forEach(s => $(s).addEventListener('input', calc));
 
+  // Name: letters and single spaces only
+  $('#fName').addEventListener('input', function () {
+    this.value = this.value.replace(/[^a-zA-Z ]/g, '').replace(/^\s+/, '').replace(/\s{2,}/g, ' ');
+  });
+  // Fees: block - + e
+  ['#fTotal', '#fPaid'].forEach(s => $(s).addEventListener('keydown', e => {
+    if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault();
+  }));
+
   function openForm(s) {
     $('#studentForm').reset();
+    fillRooms('#fRoom', s ? s.roomNumber : '');
     $$('#studentForm .is-invalid').forEach(el => el.classList.remove('is-invalid'));
     $('#fDate').max = today();
     $('#formTitle').textContent = s ? 'Edit student' : 'Add student';
@@ -237,15 +200,15 @@
     let ok = true;
     const chk = (sel, bad, msg) => {
       const el = $(sel); el.classList.toggle('is-invalid', bad);
-      if (bad) el.nextElementSibling.textContent = msg;
-      if (bad) ok = false;
+      if (bad) { el.nextElementSibling.textContent = msg; ok = false; }
     };
     const name = $('#fName').value.trim(), total = parseFloat($('#fTotal').value), paid = parseFloat($('#fPaid').value);
-    chk('#fName', name.length < 2 || name.length > 100, 'Enter a name of 2 to 100 characters');
-    chk('#fRoom', !ROOM_RE.test($('#fRoom').value.trim()), 'Use a format like A-101 or B-12');
+    const feeBad = v => isNaN(v) || v < MIN_FEE || v > MAX_FEE;
+    chk('#fName', !NAME_RE.test(name) || name.length < 2 || name.length > 100, 'Use letters and single spaces only (2 to 100 characters)');
+    chk('#fRoom', !$('#fRoom').value, 'Select a room from the list');
     chk('#fDate', !$('#fDate').value || $('#fDate').value > today(), 'Choose a date that is not in the future');
-    chk('#fTotal', isNaN(total) || total < 0, 'Enter total fees of 0 or more');
-    chk('#fPaid', isNaN(paid) || paid < 0 || (!isNaN(total) && paid > total), isNaN(paid) || paid < 0 ? 'Enter fees paid of 0 or more' : 'Fees paid cannot exceed total fees');
+    chk('#fTotal', feeBad(total), `Total fees must be between ${MIN_FEE} and ${MAX_FEE}`);
+    chk('#fPaid', feeBad(paid) || (!isNaN(total) && paid > total), feeBad(paid) ? `Fees paid must be between ${MIN_FEE} and ${MAX_FEE}` : 'Fees paid cannot exceed total fees');
     return ok;
   }
 
@@ -278,7 +241,6 @@
     catch (err) { toast(err.message, 'danger'); }
   });
 
-  $('#btnDemo').addEventListener('click', () => { offlineDemo = true; toast('Demo mode on: data is stored in this browser only', 'warning'); refresh(); });
-  $('#btnRetry').addEventListener('click', () => { offlineDemo = false; refresh(); });
+  fillRooms('#fRoom'); fillRooms('#fRoomNo');
   refresh();
 })();
